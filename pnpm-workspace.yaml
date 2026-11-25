@@ -1,0 +1,16 @@
+# A separate pnpm workspace for the publishable SDKs and plugins. The repo root workspace
+# (apps/*, packages/*) does not include it, so the main build, lockfile and CI are unaffected.
+packages:
+  - sdk-ts
+  - plugin-eliza
+  - ai-sdk
+  - langchain
+
+# Same supply-chain rules as the root: versions published at least 7 days ago, no install scripts.
+minimumReleaseAge: 10080
+strictDepBuilds: true
+allowBuilds: {}
+
+# Peers are installed only where a package lists them as devDependencies (exact, aged versions).
+# @elizaos/core 2.x is not installed: no 2.x stable was 7 days old when the Eliza plugin was written.
+autoInstallPeers: false

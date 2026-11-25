@@ -1,0 +1,55 @@
+{
+  "name": "@octio/ai-sdk",
+  "version": "0.1.0",
+  "description": "Octio tools for the Vercel AI SDK: market data and RSI/indicators, SEC insider trades, Robinhood stock-token premium, tx simulate/explain, web read, and any Octio endpoint, pay-per-call.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://www.octio.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nonejustbuild/octio-agents.git",
+    "directory": "ai-sdk"
+  },
+  "keywords": [
+    "octio",
+    "ai-sdk",
+    "vercel-ai",
+    "ai-tools",
+    "trading",
+    "crypto",
+    "market-data",
+    "agents"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test \"test/*.test.mjs\"",
+    "prepublishOnly": "pnpm test"
+  },
+  "dependencies": {
+    "@octio/sdk": "workspace:^"
+  },
+  "peerDependencies": {
+    "ai": ">=5.0.0"
+  },
+  "devDependencies": {
+    "ai": "7.0.165",
+    "zod": "4.6.7"
+  }
+}

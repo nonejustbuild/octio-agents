@@ -1,0 +1,49 @@
+{
+  "name": "@octio/sdk",
+  "version": "0.1.0",
+  "description": "Zero-dependency TypeScript client for Octio, the pay-per-call API market for trading agents: catalog search, typed house endpoints (markets, insiders, Robinhood premium, tx simulate), any endpoint by path, balance, typed errors, x402 hook.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://www.octio.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nonejustbuild/octio-agents.git",
+    "directory": "sdk-ts"
+  },
+  "keywords": [
+    "octio",
+    "ai-agents",
+    "trading",
+    "crypto",
+    "market-data",
+    "rsi",
+    "hyperliquid",
+    "mcp",
+    "x402",
+    "pay-per-call",
+    "llm-tools"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs && prettier --write src/generated",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test \"test/*.test.mjs\"",
+    "prepublishOnly": "pnpm test"
+  }
+}

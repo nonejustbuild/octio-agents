@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "octio"
+version = "0.1.0"
+description = "Python client for Octio, the pay-per-call API market for trading agents: market data and indicators, SEC insider trades, Robinhood stock-token premium, onchain tx simulation, web read. Standard library only."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Octio" }]
+keywords = ["octio", "ai-agents", "trading", "crypto", "market-data", "rsi", "mcp", "x402", "llm-tools"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Intended Audience :: Developers",
+  "Topic :: Office/Business :: Financial :: Investment",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://www.octio.xyz"
+Documentation = "https://www.octio.xyz/llms.txt"
+Source = "https://github.com/nonejustbuild/octio-agents/tree/main/sdk-python"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/octio"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/octio", "tests", "README.md", "pyproject.toml"]

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "octio": {
+      "type": "streamableHttp",
+      "url": "https://www.octio.xyz/mcp",
+      "headers": { "Authorization": "Bearer YOUR_OCTIO_API_KEY" },
+      "disabled": false,
+      "autoApprove": ["search_endpoints", "get_endpoint"]
+    }
+  }
+}

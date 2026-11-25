@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "octio": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote@0.16.5",
+        "https://www.octio.xyz/mcp",
+        "--header",
+        "Authorization:${OCTIO_AUTH}"
+      ],
+      "env": { "OCTIO_AUTH": "Bearer YOUR_OCTIO_API_KEY" }
+    }
+  }
+}

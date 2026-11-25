@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "octio": {
+      "type": "http",
+      "url": "https://www.octio.xyz/mcp",
+      "headers": { "Authorization": "Bearer ${OCTIO_API_KEY}" }
+    }
+  }
+}
