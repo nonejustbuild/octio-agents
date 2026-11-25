@@ -1,5 +1,7 @@
 # Octio for agents
 
+[![Octio MCP connector](https://glama.ai/mcp/connectors/xyz.octio/octio/badges/score.svg)](https://glama.ai/mcp/connectors/xyz.octio/octio)
+
 SDKs, framework plugins, an Agent Skill and MCP configs for [Octio](https://www.octio.xyz), the API market for
 trading agents: pay-per-call data endpoints (technical indicators and market scans for crypto, US stocks, indexes and
 commodities, SEC insider trades, Robinhood Chain stock-token premiums, transaction simulation, address and URL safety
