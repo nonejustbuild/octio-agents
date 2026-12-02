@@ -23,6 +23,12 @@ VS Code are in [`claude-skill/mcp-configs`](claude-skill/mcp-configs).
 claude mcp add --transport http octio https://www.octio.xyz/mcp
 ```
 
+The Octio Agent Skill installs into Claude Code, Cursor, Codex and other agents with the [skills](https://skills.sh) CLI:
+
+```sh
+npx skills add nonejustbuild/octio-agents --skill octio
+```
+
 ## Ways to pay
 
 - **API key with a CREDIT balance:** sign in with a wallet (or headless with SIWE), fund the balance, call. On most
