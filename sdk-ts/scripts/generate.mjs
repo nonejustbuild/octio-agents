@@ -162,12 +162,15 @@ export const HOUSE_SNAPSHOT_AT = ${JSON.stringify(snapshot.fetched_at)}
 `
 
 // House helpers: client.markets.snapshot(params) etc., grouped by first path segment.
+// A path whose name would start with a digit gets a readable name here (same as the Python SDK).
+const METHOD_ALIASES = { '/stocks/13f': 'form13f' }
 const groups = new Map()
 for (const e of snapshot.endpoints) {
   const segs = e.path.split('/').filter(Boolean)
   if (segs.length < 2) continue // /ask has its own client method
   const group = camel(segs[0])
-  const method = camel(segs.slice(1).join('-'))
+  const method = METHOD_ALIASES[e.path] ?? camel(segs.slice(1).join('-'))
+  if (!isIdent(method)) throw new Error(`${e.path}: helper name ${method} is not an identifier; add it to METHOD_ALIASES`)
   if (!groups.has(group)) groups.set(group, [])
   groups.get(group).push({ method, path: e.path, slug: e.slug, e })
 }
