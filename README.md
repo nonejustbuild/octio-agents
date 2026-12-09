@@ -51,7 +51,7 @@ Everything an agent needs to read first is in [`llms.txt`](https://www.octio.xyz
 | [`claude-skill`](claude-skill) | Agent Skill (`SKILL.md`) + MCP configs for Claude Code/Desktop, Cursor, Windsurf, Cline, VS Code | ready |
 | [`catalog`](catalog) | `house-endpoints.json`, a snapshot of the live catalog the tool schemas are generated from | |
 
-The packages are not on npm or PyPI yet: install them from this repo for now.
+The Python SDK is on PyPI: `pip install octio` (https://pypi.org/project/octio/). The npm packages are not published yet: install them from this repo for now.
 
 Every package wraps the same tool definitions from `@octio/sdk`, so names, descriptions and input schemas match across
 frameworks:
