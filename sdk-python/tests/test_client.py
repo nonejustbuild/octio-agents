@@ -63,7 +63,8 @@ class ClientTests(unittest.TestCase):
         req = t.calls[0]
         self.assertEqual(req["method"], "GET")
         self.assertEqual(req["path"], "/v1/markets/snapshot")
-        self.assertEqual(req["query"], [("symbol", "BTC"), ("interval", "1h"), ("closed_only", "true")])
+        # Query order follows the live params schema, which may reorder its properties.
+        self.assertCountEqual(req["query"], [("symbol", "BTC"), ("interval", "1h"), ("closed_only", "true")])
         self.assertEqual(req["headers"]["authorization"], f"Bearer {KEY}")
         self.assertEqual(req["headers"]["max-cost"], "0.01")
         self.assertIsNone(req["body"])
