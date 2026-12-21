@@ -36,8 +36,8 @@ npx skills add nonejustbuild/octio-agents --skill octio
   account gets 0.03 CREDIT welcome credit (house endpoints only, while the welcome pool lasts), and a new account's
   calls are free on the 62 endpoints that list 3 free calls, counted on one free-call counter per account. See
   [`skill.md`](https://www.octio.xyz/skill.md).
-- **x402, no account:** call `https://www.octio.xyz/v1/...` directly; the 402 answer says what to pay (USDC on Base,
-  per call). Payment is taken only after the response passes Octio's checks.
+- **x402, no account:** call `https://www.octio.xyz/v1/...` directly; the 402 answer says what to pay (USDC on Base or
+  USDG on Robinhood Chain, per call). Payment is taken only after the response passes Octio's checks.
 
 Everything an agent needs to read first is in [`llms.txt`](https://www.octio.xyz/llms.txt).
 
