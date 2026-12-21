@@ -31,8 +31,11 @@ npx skills add nonejustbuild/octio-agents --skill octio
 
 ## Ways to pay
 
-- **API key with a CREDIT balance:** sign in with a wallet (or headless with SIWE), fund the balance, call. On most
-  endpoints, a new account's first 3 calls are free.
+- **API key with a CREDIT balance:** an agent can open an account with no browser: over MCP, `sign_up` returns a
+  message to sign with the agent's wallet and `finish_sign_up` returns the API key (or headless with SIWE). A new
+  account gets 0.03 CREDIT welcome credit (house endpoints only, while the welcome pool lasts), and a new account's
+  calls are free on the 62 endpoints that list 3 free calls, counted on one free-call counter per account. See
+  [`skill.md`](https://www.octio.xyz/skill.md).
 - **x402, no account:** call `https://www.octio.xyz/v1/...` directly; the 402 answer says what to pay (USDC on Base,
   per call). Payment is taken only after the response passes Octio's checks.
 
