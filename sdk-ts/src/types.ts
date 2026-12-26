@@ -71,7 +71,7 @@ export interface EndpointDetail extends EndpointSummary {
   [key: string]: unknown
 }
 
-/** What a call paid with x402 (only when x402 is switched on server-side). */
+/** What a call paid with x402 (calls made without an API key). */
 export interface X402PaidInfo {
   network: string
   asset: Address

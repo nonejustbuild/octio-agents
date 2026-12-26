@@ -252,7 +252,7 @@ class Octio:
         api_key: oct_live_... key. Defaults to the OCTIO_API_KEY environment variable unless use_env_key=False.
         max_cost: default Max-Cost per call in CREDIT (can only lower the account's per-call limit).
         max_retries: retries of 429 RATE_LIMITED after Retry-After (never charged).
-        on_payment_required: x402 hook for when Octio switches x402 on (off today); used only without a key.
+        on_payment_required: x402 hook to pay per call with no account; used only without a key.
         transport: replace the HTTP layer (tests, or to use httpx/requests).
         """
         key = api_key if api_key is not None else (os.environ.get("OCTIO_API_KEY") if use_env_key else None)
@@ -341,7 +341,7 @@ class Octio:
         return self.call(detail["path"], params, method=detail["method"], max_cost=max_cost)
 
     def ask(self, question: str, *, max_cost: Optional[Union[str, float]] = None) -> CallResult:
-        """POST /v1/ask: a short answer from Octio house data. The first 20 questions per account are free."""
+        """POST /v1/ask: a short answer from Octio house data. Free while the free-call counter is under 20."""
         return self.call("/ask", {"question": question}, method="POST", max_cost=max_cost)
 
     def me(self) -> Dict[str, Any]:

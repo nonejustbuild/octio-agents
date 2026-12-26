@@ -31,9 +31,10 @@ describe('live catalog', { skip: !live && 'set OCTIO_LIVE=1 to run' }, () => {
     assert.ok(Array.isArray(d.params))
   })
 
-  it('refuses a paid call without a key (401, not charged)', async () => {
+  it('answers a paid call without a key with an x402 offer (402, nothing paid)', async () => {
     const err = await octio.markets.snapshot({ symbol: 'BTC' }).catch((e) => e)
-    assert.equal(err.code, 'UNAUTHORIZED')
-    assert.equal(err.status, 401)
+    assert.equal(err.code, 'PAYMENT_REQUIRED')
+    assert.equal(err.status, 402)
+    assert.ok(err.details.accepts.length > 0)
   })
 })

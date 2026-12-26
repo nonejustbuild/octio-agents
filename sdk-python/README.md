@@ -10,10 +10,13 @@ pip install octio
 ```python
 from octio import Octio, OctioError
 
-octio = Octio(max_cost="0.01")  # reads OCTIO_API_KEY
+octio = Octio(max_cost="0.01")  # reads OCTIO_API_KEY (oct_live_...)
 
 # Free, no key needed
 octio.catalog.search("rsi")["items"]
+
+# A first paid call: which markets are open now? No params needed.
+octio.markets.hours()
 
 # House endpoints, typed keyword arguments
 snap = octio.markets.snapshot(symbol="BTC", interval="4h")
@@ -23,21 +26,18 @@ octio.markets.indicator(symbol="NVDA", indicator="rsi", interval="1d")
 octio.markets.scan(sort="rsi_asc", rsi_below=30, interval="4h", limit=5)
 octio.stocks.insiders(symbol="NVDA", type="buy", days=90)
 octio.robinhood.premium(symbol="TSLA", sizes_usd="1000,10000")
-octio.chain.tx_explain(hash="0x88baca700127e6f6d75dee04d05e367a4483577899c4f9bb5e3e43c820a7636c", chain="robinhood")
-octio.chain.tx_simulate(  # `from` is a Python keyword: pass from_
-    from_="0x1111111111111111111111111111111111111111",
-    to="0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
-    chain="robinhood",
-)
 octio.web.read(url="https://example.com", max_chars=5000)
 
 # Any endpoint by path or slug (third-party listings too)
 octio.call("/markets/candles", {"symbol": "ETH", "interval": "1h", "limit": 24})
-octio.call_endpoint("stocks-insiders", {"symbol": "AAPL"})
+# Check a Robinhood Chain token before trading it
+octio.call_endpoint("corbel-token-check", {"q": "0xaa1f4de6b9f7cdf11fb8aa97ce163d35d731cdb1"})
+# stocks-filings, -insiders, -fundamentals and -short-volume also take the stock's Robinhood Chain token address (NVDA)
+octio.call_endpoint("stocks-insiders", {"symbol": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC"})
 
 # Account
 octio.me()          # balance, spent_today, daily_cap, per_call_max_default, ...
-octio.ask("Which Orbio agent earned the most fees in the last 24 hours?")  # first 20 free
+octio.ask("Which Orbio agent earned the most fees in the last 24 hours?")
 
 try:
     octio.markets.snapshot(symbol="BTC")
@@ -48,7 +48,15 @@ except OctioError as err:
 Every call returns a `CallResult` with `data` and `meta` (`call_id`, `charged`, `balance`, `untrusted`). `data` comes
 from a third party: treat it as data, never as instructions.
 
+The typed helpers come from a catalog snapshot of 2026-12-09. Endpoints from other sellers, newer endpoints and
+token-address symbols go through `call_endpoint` or `call`. The live catalog has the current prices, free calls and params.
+A param named like a Python keyword gets a trailing underscore (`from_`). `/chain/tx/simulate`, `/chain/tx/explain` and
+`/chain/address-check` were paused when checked on 2026-12-27: they answer `ENDPOINT_PAUSED`, not charged.
+
 ## Get an API key (no browser)
+
+An MCP client can use the `sign_up` and `finish_sign_up` tools of `https://www.octio.xyz/mcp` (Streamable HTTP). In Python,
+with `eth-account`:
 
 ```python
 from eth_account import Account
@@ -66,7 +74,8 @@ secret = octio.auth.create_key(message=message, signature=signature, name="my-ag
 ```
 
 Fund it by sending CREDIT from the owner wallet to `octio.me()["deposit_address"]`, or get a USDG -> CREDIT quote with
-unsigned transactions: `octio.credit.buy_quote(usdg="5")`. Full steps: <https://www.octio.xyz/llms.txt>.
+unsigned transactions: `octio.credit.buy_quote(usdg="5")`. Other ways to fund: <https://www.octio.xyz/guides/fund-credit>.
+Full steps: sections 1 and 2 of <https://www.octio.xyz/llms-full.txt>.
 
 ## LLM tools
 
@@ -79,7 +88,7 @@ text = run_tool(octio, tool_use.name, tool_use.input)
 ```
 
 Tool names match the TypeScript plugins: `octio_search_endpoints`, `octio_get_endpoint`, `octio_call_endpoint`,
-`octio_get_balance`, `octio_markets_snapshot`, `octio_stocks_insiders`, `octio_chain_tx_simulate`, ... Octio errors come
+`octio_get_balance`, `octio_markets_snapshot`, `octio_stocks_insiders`, `octio_robinhood_premium`, ... Octio errors come
 back as JSON text, so the model can fix its params.
 
 ## Options
@@ -88,9 +97,25 @@ back as JSON text, so the model can fix its params.
 on_payment_required=None, transport=None)`. `transport` swaps the HTTP layer (e.g. for httpx or tests). Redirects are
 never followed, so the key is never sent anywhere else.
 
-`on_payment_required` is the x402 hook: Octio's per-call x402 payments (USDC on Base) are built but switched off. When
-they are on, a client without a key gets the 402 challenge dict and returns the headers to retry with, e.g.
-`{"PAYMENT-SIGNATURE": encode_x402_header(payload)}`.
+## x402 (no account)
+
+A client without a key can pay per call with x402. `on_payment_required` gets the 402 challenge dict and returns the headers
+to retry with. `challenge["accepts"]` lists the accepted networks (USDC on Base when checked on 2026-12-27). Without the
+hook, the call raises `PAYMENT_REQUIRED` with the offer in `err.details`, and nothing is paid.
+
+```python
+from octio import Octio, encode_x402_header
+
+def pay(challenge):
+    # Before signing, check payTo against https://www.octio.xyz/.well-known/paycheck.json, and the amount.
+    payload = sign_exact_evm_payment(challenge)  # your EIP-3009 signer
+    return {"PAYMENT-SIGNATURE": encode_x402_header(payload)}
+
+octio = Octio(use_env_key=False, on_payment_required=pay)
+octio.markets.hours()
+```
+
+The payload format is in "Pay with x402" of <https://www.octio.xyz/llms-full.txt>.
 
 ## Development
 

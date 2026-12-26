@@ -41,8 +41,8 @@ export interface OctioClientOptions {
   /** Extra headers on every request (for example a User-Agent that names your agent). */
   headers?: Record<string, string>
   /**
-   * x402 hook, for when Octio switches per-call x402 payments on (off today). Only used without an
-   * API key: on a 402 challenge it returns the payment header(s) and the call is retried once.
+   * x402 hook: pay per call with no account. Only used without an API key: on a 402 challenge it
+   * returns the payment header(s) and the call is retried once.
    */
   onPaymentRequired?: PaymentRequiredHandler
 }
@@ -290,7 +290,7 @@ export class Octio {
     return this.call<T>(detail.path, params, { ...options, method: detail.method })
   }
 
-  /** POST /v1/ask: a short answer from Octio house data. The first 20 questions per account are free. */
+  /** POST /v1/ask: a short answer from Octio house data. Free while the account's free-call counter is under 20. */
   ask(question: string, options?: CallOptions): Promise<CallResult<AskAnswer>> {
     return this.call<AskAnswer>('/ask', { question }, { ...options, method: 'POST' })
   }
