@@ -24,9 +24,13 @@ is the trading set (`octio_search_endpoints`, `octio_get_endpoint`, `octio_call_
 `octio_chain_tx_explain`, `octio_chain_address_check`, `octio_web_read`). Pass `clientOptions: { maxCost: '0.01' }` to
 cap every call.
 
+`octio_chain_tx_simulate`, `octio_chain_tx_explain` and `octio_chain_address_check` call endpoints that were paused when
+checked on 2026-12-27: they answer `ENDPOINT_PAUSED`, not charged.
+
 Tools are `DynamicStructuredTool`s with the endpoint's JSON Schema, so `@langchain/core` validates the input before
 anything is sent. They return text: an untrusted-data note plus `{data, meta}` JSON, or `{error}` JSON for an Octio
 error (not thrown, so the model can retry with fixed params).
 
 Paid calls need an API key (`OCTIO_API_KEY`) and CREDIT balance; catalog search is free. Get a key without a browser:
-<https://www.octio.xyz/llms.txt>. Python: the `octio` package has the same tools (`octio.tools`). MIT licensed.
+section 1 of <https://www.octio.xyz/llms-full.txt>. Python: the `octio` package has the
+same tools (`octio.tools`). MIT licensed.

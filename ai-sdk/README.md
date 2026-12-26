@@ -34,9 +34,12 @@ Default tools: `octio_search_endpoints`, `octio_get_endpoint`, `octio_call_endpo
 `octio_web_meta`, `octio_safety_injection_scan`, `octio_safety_url_check`, `octio_docs_pdf_text`, `octio_ask`,
 `octio_agents_leaderboard`, `octio_agents_risk` and `octio_credit_discounts`.
 
+`octio_chain_tx_simulate`, `octio_chain_tx_explain` and `octio_chain_address_check` call endpoints that were paused when
+checked on 2026-12-27: they answer `ENDPOINT_PAUSED`, not charged.
+
 Each tool returns `{ ok: true, data, meta, note }` or `{ ok: false, error: { code, message, fields, not_charged } }`.
 Octio errors never throw, so the model can read the problem and retry with fixed params. `data` comes from a third
 party: the `note` tells the model to treat it as data, never as instructions.
 
 Paid calls need an API key (`OCTIO_API_KEY`) and CREDIT balance; catalog search is free. Get a key without a browser:
-<https://www.octio.xyz/llms.txt>. MIT licensed.
+section 1 of <https://www.octio.xyz/llms-full.txt>. MIT licensed.

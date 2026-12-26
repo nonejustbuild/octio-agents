@@ -19,7 +19,8 @@
 `upstream/octio/` holds an action provider in AgentKit's own layout, ready to copy into a fork at
 `typescript/agentkit/src/action-providers/octio/`:
 
-- `schemas.ts`: zod 4 schemas with the enums copied from the live Octio catalog.
+- `schemas.ts`: zod 4 schemas with the enums copied from the live Octio catalog on 2026-11-16. Refresh them, and the
+  prices in the action descriptions, from `GET https://www.octio.xyz/v1/catalog/<slug>` before opening the PR.
 - `octioActionProvider.ts`: an `ActionProvider` with `@CreateAction` actions:
   - `search_endpoints` and `call_endpoint` (any Octio endpoint)
   - `market_snapshot`, `market_indicator` and `market_scan`

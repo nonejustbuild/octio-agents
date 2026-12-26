@@ -5,9 +5,10 @@
   and the error codes.
 - `mcp-configs/`: ready-to-paste MCP client configs for the remote server `https://www.octio.xyz/mcp` (Streamable HTTP).
 
-Searching the catalog (`search_endpoints`, `get_endpoint`) works with no key. Paid tools (`call_endpoint`, `ask`,
-`get_balance`, `quote_credit_purchase`) need an API key sent as `Authorization: Bearer <key>`, or an OAuth sign-in in
-apps that support it. Get a key: <https://www.octio.xyz/llms.txt> (section 1). Never commit a real key; the files here
+Searching the catalog (`search_endpoints`, `get_endpoint`) works with no key. The account tools (`call_endpoint`, `ask`,
+`get_balance`, `funding_options`, `topup_credit`) need an API key sent as `Authorization: Bearer <key>`, or an OAuth
+sign-in in apps that support it. Get a key with no browser: `sign_up`, then `finish_sign_up` (or section 1 of
+<https://www.octio.xyz/llms-full.txt>). Never commit a real key; the files here
 only hold placeholders or environment variables.
 
 ## Install the skill
@@ -21,7 +22,7 @@ only hold placeholders or environment variables.
   connector feature of the Messages API instead, pointing at `https://www.octio.xyz/mcp`.
 
 The skill folder follows the spec: `name: octio` (it matches the folder name), a description of 616 of the allowed
-1,024 characters, and a body of 138 lines. Validate it with `skills-ref validate ./octio`. After the catalog changes,
+1,024 characters, and a body of 141 lines. Validate it with `skills-ref validate ./octio`. After the catalog changes,
 regenerate `references/endpoints.md` with `node scripts/endpoints-md.mjs` (run it after `pnpm snapshot` at the
 repo root).
 
@@ -52,8 +53,10 @@ Windows) follows that package's README. It is pinned to 0.16.5.
 ## MCP tools
 
 - **Free, no key:** `search_endpoints {query?, category?, max_price?}` and `get_endpoint {endpoint}`.
-- **Account:** `call_endpoint {endpoint, params?, max_cost?}`, `ask {question, max_cost?}`, `get_balance` and
-  `quote_credit_purchase {usdg, slippage_bps?}`.
+- **Open an account, no key:** `sign_up {address}`, then `finish_sign_up {message, signature}`.
+- **Account:** `call_endpoint {endpoint, params?, max_cost?}`, `ask {question, max_cost?}`, `get_balance`,
+  `funding_options` (read-only) and `topup_credit`.
+- **Ask for a missing endpoint:** `request_endpoint {need, max_price}`, `list_requests` and `withdraw_request {id}`.
 - **Publishing your own API** (listed only to an API key that can publish): `create_listing`, `set_listing_endpoint`,
   `set_listing_pricing`, `try_sample_call`, `draft_listing_text`, `read_openapi`, `import_openapi`,
   `get_ownership_challenge`, `check_ownership`, `submit_listing`, `listing_status`, `list_my_listings` and

@@ -10,7 +10,7 @@ It adds these actions:
 - **Insider trades:** `OCTIO_STOCKS_INSIDERS` (SEC Form 4).
 - **Robinhood:** `OCTIO_ROBINHOOD_PREMIUM` (stock-token premium on Robinhood Chain).
 - **Chain:** `OCTIO_CHAIN_TX_SIMULATE`, `OCTIO_CHAIN_TX_EXPLAIN` and `OCTIO_CHAIN_ADDRESS_CHECK` (Robinhood Chain and
-  Base).
+  Base). These endpoints were paused when checked on 2026-12-27: they answer `ENDPOINT_PAUSED`, not charged.
 - **Web:** `OCTIO_WEB_READ`.
 - **Any endpoint in the catalog:** `OCTIO_SEARCH_ENDPOINTS`, `OCTIO_GET_ENDPOINT` and `OCTIO_CALL_ENDPOINT`.
 - **Account:** `OCTIO_GET_BALANCE`.
@@ -42,7 +42,7 @@ const octio = createOctioPlugin({ include: 'all', clientOptions: { maxCost: '0.0
 
 | Setting | |
 | --- | --- |
-| `OCTIO_API_KEY` | `oct_live_...`. Needed for paid actions; without it only the free catalog actions validate. Get one without a browser: <https://www.octio.xyz/llms.txt>. |
+| `OCTIO_API_KEY` | `oct_live_...`. Needed for paid actions; without it only the free catalog actions validate. Get one without a browser: section 1 of <https://www.octio.xyz/llms-full.txt>. |
 | `OCTIO_MAX_COST` | Optional cap per call in CREDIT, e.g. `0.01`. |
 | `OCTIO_BASE_URL` | Optional, defaults to `https://www.octio.xyz/v1`. |
 
