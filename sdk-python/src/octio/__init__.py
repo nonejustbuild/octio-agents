@@ -1,4 +1,4 @@
-"""Octio: the pay-per-call API market for trading agents (https://www.octio.xyz).
+"""Octio: the API market for trading agents (https://www.octio.xyz). Pay per call, only when it works.
 
 >>> from octio import Octio
 >>> octio = Octio()  # reads OCTIO_API_KEY
@@ -6,7 +6,20 @@
 >>> octio.markets.indicator(symbol="NVDA", indicator="rsi", interval="1d").data["latest"]
 """
 
-from .client import DEFAULT_BASE_URL, SDK_VERSION, CallResult, Octio, decode_x402_header, encode_x402_header, siwe_message
+from .client import (
+    CALL_TIMEOUT_MARGIN,
+    DEFAULT_BASE_URL,
+    DEFAULT_CALL_TIMEOUT,
+    DEFAULT_TIMEOUT,
+    MAX_ENDPOINT_TIMEOUT,
+    SDK_VERSION,
+    CallResult,
+    Octio,
+    call_timeout,
+    decode_x402_header,
+    encode_x402_header,
+    siwe_message,
+)
 from .errors import OctioError
 from .house import HOUSE_ENDPOINTS, HOUSE_SNAPSHOT_AT
 
@@ -21,6 +34,11 @@ __all__ = [
     "decode_x402_header",
     "HOUSE_ENDPOINTS",
     "HOUSE_SNAPSHOT_AT",
+    "call_timeout",
     "DEFAULT_BASE_URL",
+    "DEFAULT_TIMEOUT",
+    "DEFAULT_CALL_TIMEOUT",
+    "MAX_ENDPOINT_TIMEOUT",
+    "CALL_TIMEOUT_MARGIN",
     "__version__",
 ]

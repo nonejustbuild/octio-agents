@@ -66,11 +66,27 @@ def _guard(fn: Callable[[], Dict[str, Any]]) -> Dict[str, Any]:
         return {"ok": False, "error": error}
 
 
+def _free_call_line(e: Dict[str, Any]) -> str:
+    """Same words as freeCallCatalogSentence. The snapshot number is not copied."""
+    if not e.get("free_calls"):
+        return ""
+    pause = (
+        "unless free calls are paused or free /ask is stopped because the gateway balance is low or the day's ask budget is spent"
+        if e.get("slug") == "ask"
+        else "unless free calls are paused"
+    )
+    return (
+        " Free while this account's one free-call counter is under this endpoint's free_calls in the catalog, "
+        f"{pause}. The counter is per account, not per key, and is shared by every endpoint that lists free calls, including /ask."
+    )
+
+
 def _house_tool(e: Dict[str, Any]) -> OctioTool:
-    free = f" (first {e['free_calls']} free per account)" if e.get("free_calls") else ""
+    free = _free_call_line(e)
     description = (
-        f"{e['description']} Octio {e['method']} {e['path']}; costs {e['price']} CREDIT per successful call"
-        f"{free}; failed calls are not charged."
+        f"{e['description']} Octio {e['method']} {e['path']}. Price: see the live catalog, "
+        f"GET https://www.octio.xyz/v1/catalog/{e['slug']}."
+        f"{free} Failed calls are not charged."
     )
 
     def run(client: "Octio", args: Dict[str, Any]) -> Dict[str, Any]:

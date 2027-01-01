@@ -22,12 +22,20 @@ const MARKET_SYMBOLS = [
   'MSTR',
   'HOOD',
   'PLTR',
+  'INTC',
+  'TSM',
+  'SOFTBANK',
+  'KIOXIA',
   'SP500',
   'XYZ100',
+  'JP225',
   'GOLD',
   'SILVER',
   'CL',
   'BRENTOIL',
+  'NATGAS',
+  'JPY',
+  'EUR',
 ] as const
 const INTERVALS = ['15m', '1h', '4h', '1d', '1w'] as const
 const INSIDER_SYMBOLS = [
@@ -44,20 +52,7 @@ const INSIDER_SYMBOLS = [
   'MSTR',
   'HOOD',
   'PLTR',
-] as const
-const RH_SYMBOLS = [
-  'NVDA',
-  'TSLA',
-  'AAPL',
-  'GOOGL',
-  'MSFT',
-  'AMZN',
-  'META',
-  'AMD',
-  'COIN',
-  'MSTR',
-  'PLTR',
-  'MU',
+  'INTC',
 ] as const
 const CHAINS = ['robinhood', 'base'] as const
 const address = z.string().length(42).describe('0x followed by 40 hex characters (lowercase or EIP-55)')
@@ -86,7 +81,7 @@ export const CallEndpointSchema = z
 
 export const MarketSnapshotSchema = z
   .object({
-    symbol: z.enum(MARKET_SYMBOLS).describe('Crypto, US stock, index or commodity symbol'),
+    symbol: z.enum(MARKET_SYMBOLS).describe('Crypto, US or Japan stock, index, commodity or currency symbol'),
     interval: z.enum(INTERVALS).optional().describe('Candle interval (default 4h)'),
   })
   .strict()
@@ -117,10 +112,10 @@ export const MarketScanSchema = z
       ])
       .optional(),
     interval: z.enum(INTERVALS).optional(),
-    asset_class: z.enum(['crypto', 'stock', 'index', 'commodity']).optional(),
+    asset_class: z.enum(['crypto', 'stock', 'index', 'commodity', 'currency']).optional(),
     rsi_below: z.number().min(0).max(100).optional(),
     rsi_above: z.number().min(0).max(100).optional(),
-    limit: z.number().int().min(1).max(26).optional(),
+    limit: z.number().int().min(1).max(34).optional(),
   })
   .strict()
 
@@ -135,7 +130,7 @@ export const InsiderTradesSchema = z
 
 export const RobinhoodPremiumSchema = z
   .object({
-    symbol: z.enum(RH_SYMBOLS).describe('Robinhood stock token'),
+    symbol: z.string().min(1).max(16).describe('Any Robinhood stock token symbol, e.g. NVDA, TSLA or SPY'),
     sizes_usd: z.string().min(3).max(64).optional().describe('Comma-separated USD sizes, e.g. "1000,10000"'),
   })
   .strict()

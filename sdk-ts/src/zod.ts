@@ -1,6 +1,6 @@
 // Converts the small JSON Schema subset the Octio catalog uses into a zod schema, for frameworks that
 // need zod (Coinbase AgentKit, GOAT). The SDK has no zod dependency: pass in your own `z` (zod 3 or 4).
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any -- the caller passes its own zod 3 or 4, typed loosely */
 
 import type { JsonSchemaObject, JsonSchemaProperty } from './generated/house.js'
 

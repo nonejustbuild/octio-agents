@@ -1,17 +1,8 @@
 {
-  "inputs": [
-    {
-      "type": "promptString",
-      "id": "octio-key",
-      "description": "Octio API key (oct_live_...)",
-      "password": true
-    }
-  ],
   "servers": {
     "octio": {
       "type": "http",
-      "url": "https://www.octio.xyz/mcp",
-      "headers": { "Authorization": "Bearer ${input:octio-key}" }
+      "url": "https://www.octio.xyz/mcp"
     }
   }
 }

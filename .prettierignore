@@ -1,0 +1,6 @@
+node_modules
+dist
+.venv
+.pack
+pnpm-lock.yaml
+*.md

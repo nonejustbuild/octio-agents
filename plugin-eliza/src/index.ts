@@ -264,7 +264,7 @@ export function createOctioPlugin(options: OctioElizaOptions = {}): ElizaPlugin 
   return {
     name: 'octio',
     description:
-      'Octio pay-per-call data for trading agents: market snapshots and indicators (crypto, US stocks, indexes, ' +
+      'Octio, the API market for trading agents, pay-per-call for any AI agent: market snapshots and indicators (crypto, US stocks, indexes, ' +
       'commodities), SEC insider trades, Robinhood stock-token premium, tx simulate/explain, address checks, web read, ' +
       'and any endpoint in the Octio catalog. Needs OCTIO_API_KEY for paid calls.',
     actions,
@@ -272,7 +272,7 @@ export function createOctioPlugin(options: OctioElizaOptions = {}): ElizaPlugin 
     init: async (_config, runtime) => {
       if (!readSetting(runtime, 'OCTIO_API_KEY') && !options.client?.hasApiKey) {
         console.warn(
-          '[octio] OCTIO_API_KEY is not set: only the free catalog actions are available. Get a key: https://www.octio.xyz/llms.txt',
+          '[octio] OCTIO_API_KEY is not set: only the free catalog actions are available. Open an account with one wallet signature: MCP sign_up then finish_sign_up, or GET /v1/auth/nonce and POST /v1/auth/keys. https://www.octio.xyz/llms.txt',
         )
       }
     },

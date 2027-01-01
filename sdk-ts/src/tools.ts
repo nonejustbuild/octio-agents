@@ -58,12 +58,22 @@ function stripSchema(schema: JsonSchemaObject): JsonSchemaObject {
   return rest as JsonSchemaObject
 }
 
+/** Same words as `freeCallCatalogSentence` in packages/shared. The snapshot number is not copied. */
+function freeCallCatalogLine(endpoint: { slug: string; free_calls?: number | null }): string {
+  if (!endpoint.free_calls) return ''
+  const pause =
+    endpoint.slug === 'ask'
+      ? "unless free calls are paused or free /ask is stopped because the gateway balance is low or the day's ask budget is spent"
+      : 'unless free calls are paused'
+  return ` Free while this account's one free-call counter is under this endpoint's free_calls in the catalog, ${pause}. The counter is per account, not per key, and is shared by every endpoint that lists free calls, including /ask.`
+}
+
 const houseTools: OctioToolSpec[] = HOUSE_ENDPOINTS.map((e) => ({
   name: toolName(e.slug),
   title: e.name,
   description:
-    `${e.description} Octio ${e.method} ${e.path}; costs ${e.price} CREDIT per successful call` +
-    `${e.free_calls ? ` (first ${e.free_calls} free per account)` : ''}; failed calls are not charged.`,
+    `${e.description} Octio ${e.method} ${e.path}. Price: see the live catalog, GET https://www.octio.xyz/v1/catalog/${e.slug}.` +
+    `${freeCallCatalogLine(e)} Failed calls are not charged.`,
   inputSchema: stripSchema(e.params_schema),
   endpoint: { method: e.method, path: e.path, price: e.price },
   paid: true,

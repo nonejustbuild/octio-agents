@@ -1,7 +1,7 @@
 {
   "name": "@octio/ai-sdk",
   "version": "0.1.0",
-  "description": "Octio tools for the Vercel AI SDK: market data and RSI/indicators, SEC insider trades, Robinhood stock-token premium, tx simulate/explain, web read, and any Octio endpoint, pay-per-call.",
+  "description": "Octio tools for the Vercel AI SDK. Octio is the API market for trading agents, pay-per-call for any AI agent: market data and RSI/indicators, SEC insider trades, Robinhood stock-token premium, tx simulate/explain, web read, and any Octio endpoint, pay-per-call.",
   "license": "MIT",
   "type": "module",
   "homepage": "https://www.octio.xyz",
@@ -9,6 +9,9 @@
     "type": "git",
     "url": "git+https://github.com/nonejustbuild/octio-agents.git",
     "directory": "ai-sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/nonejustbuild/octio-agents/issues"
   },
   "keywords": [
     "octio",
@@ -30,17 +33,22 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "engines": {
     "node": ">=20"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
+    "clean-dist": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsc -p tsconfig.json && node --test \"test/*.test.mjs\"",
-    "prepublishOnly": "pnpm test"
+    "prepublishOnly": "pnpm run clean-dist && pnpm test"
   },
   "dependencies": {
     "@octio/sdk": "workspace:^"

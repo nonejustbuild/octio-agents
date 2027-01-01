@@ -105,11 +105,14 @@ export interface CallResult<T = unknown> {
 export interface CallOptions {
   /** The most this one call may charge, in CREDIT. Can only lower the account's per-call limit. */
   maxCost?: Credit | number
-  /** A retry with the same key is never charged twice (up to 128 printable ASCII characters). */
+  /**
+   * On a call with an API key, a retry with the same value is never charged twice (up to 128 printable
+   * ASCII characters). Ignored on x402 calls: a retry with a new signature is a second payment.
+   */
   idempotencyKey?: string
   /** Abort the request. */
   signal?: AbortSignal
-  /** Overrides the client timeout for this call, in ms. */
+  /** Timeout of this call in ms. Overrides the client's timeoutMs and the endpoint-based default. */
   timeoutMs?: number
 }
 
@@ -202,3 +205,142 @@ export interface AskAnswer {
   sources: { path: string; slug: string }[]
   cost_estimate: Credit
 }
+
+/** What the agent holds, for GET /v1/credit/options. */
+export type FundingHolding = 'usdc' | 'usdg' | 'credit' | 'eth' | 'none'
+export type FundingChain = 'base' | 'robinhood'
+
+export interface FundingOptionsQuery {
+  have?: FundingHolding
+  chain?: FundingChain
+  /** What you would spend (USDC, USDG or CREDIT), as a decimal. */
+  amount?: string | number
+  /** The CREDIT you want. */
+  credit?: string | number
+}
+
+/** One request of a way to fund. */
+export interface FundingStep {
+  step: number
+  action: string
+  method?: HttpMethod
+  url?: string
+  headers?: Record<string, string>
+  expect?: string
+}
+
+/** One open way to fund, ranked for what the agent holds. */
+export interface RankedFundingOption {
+  /** topup-usdc-base, topup-usdg, buy-usdg, deposit-credit or x402-per-call. */
+  id: string
+  rank: number
+  name: string
+  holds: string
+  how: string
+  needs: string
+  credited: string
+  /** True when this way takes what the agent said it holds. */
+  matches: boolean
+  /** Whether `amount` is inside this way's limits (null when no amount was given). */
+  amount_fits: boolean | null
+  asset: 'USDC' | 'USDG' | 'CREDIT'
+  /** CAIP-2, e.g. eip155:8453. */
+  network: string
+  method: HttpMethod | null
+  /** The first request, with the amount prefilled (null when there is none). */
+  url: string | null
+  amount: string | null
+  min: string | null
+  max: string | null
+  /** The CREDIT this amount buys at the stored rate (an estimate; the offer gives the exact amount). */
+  estimated_credit: Credit | null
+  estimate: string
+  covers_credit: boolean | null
+  usd_per_credit: string | null
+  daily_limit_usd?: string
+  one_at_a_time?: boolean
+  timing: 'instant' | 'after_finality' | 'per_call'
+  key_needed: boolean
+  owner_wallet_only: boolean
+  plain_wallet_only: boolean
+  gas_needed: boolean
+  steps: FundingStep[]
+  /** The MCP tool calls that do this way (`<tool>` or `<tool> action=<action>`), when there are any. */
+  mcp_tools: string[] | null
+  llms_txt_section: string
+  /** A deposit: where to send CREDIT, and the token. */
+  to?: Address
+  token?: Address
+}
+
+/** GET /v1/credit/options. */
+export interface FundingOptions {
+  have: FundingHolding | null
+  chain: FundingChain | null
+  amount: string | null
+  credit_wanted: Credit | null
+  usd_per_credit: string | null
+  buffer_bps: number
+  /** With an API key: the account the URLs are for. */
+  account: { balance: Credit; owner_address: Address } | null
+  /** The first way to try and why; null when nothing open takes what you hold (see `note`). */
+  best: { id: string; reason: string } | null
+  note: string | null
+  /** Every open way, best first. */
+  options: RankedFundingOption[]
+  docs: { guide: string; llms_txt: string }
+}
+
+/** EIP-712 typed data in the shape viem's signTypedData takes (uint256 values as bigint). */
+export interface TopupTypedData {
+  domain: { name: string; version: string; chainId: number; verifyingContract: Address }
+  types: { TransferWithAuthorization: Array<{ name: string; type: string }> }
+  primaryType: 'TransferWithAuthorization'
+  message: {
+    from: Address
+    to: Address
+    value: bigint
+    validAfter: bigint
+    validBefore: bigint
+    nonce: `0x${string}`
+  }
+}
+
+/**
+ * Signs the top-up for the account's owner wallet. A viem local account (`privateKeyToAccount(...)`)
+ * fits as it is; for a viem wallet client pass
+ * `{ address, signTypedData: (args) => walletClient.signTypedData({ account, ...args }) }`.
+ */
+export interface TypedDataSigner {
+  /** The owner wallet. When left out, the client reads it from GET /v1/credit/options. */
+  address?: Address
+  signTypedData: (typedData: TopupTypedData) => Promise<`0x${string}`>
+}
+
+export interface TopupArgs {
+  /** USDC to pay on Base (decimal, e.g. "5"). Give this or `usdg`. */
+  usdc?: string | number
+  /** USDG to pay on Robinhood Chain. */
+  usdg?: string | number
+  signer: TypedDataSigner
+  /** How long the signature stays valid, in seconds (default 300; 60 to 600). */
+  validForSeconds?: number
+}
+
+/** POST /v1/credit/topup, 200. */
+export interface TopupCredited {
+  credited: Credit
+  balance: Credit
+  tx_hash: `0x${string}`
+  /** USD per CREDIT used. */
+  rate: string
+}
+
+/** POST /v1/credit/topup, 202: sent but not mined in time; credited when it lands. */
+export interface TopupPending {
+  status: 'pending'
+  payment_id: string
+  tx_hash: `0x${string}` | null
+}
+
+export type TopupResult = TopupCredited | TopupPending

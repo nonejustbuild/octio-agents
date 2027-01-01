@@ -29,25 +29,24 @@ Leave out the `Authorization` header until you have a real key. `search_endpoint
    gas, no funds.
 3. Call `finish_sign_up` with `{"message": "<the message>", "signature": "0x..."}`. It returns `api_key`, shown once.
 
-The signing wallet becomes the owner wallet of the account. It must be a plain wallet that signs with its own key, not a
-smart-contract wallet. Ask the user before you sign with a wallet of theirs.
+The signing wallet becomes the owner wallet of the account. Ask the user before you sign with a wallet of theirs.
 
 No wallet? If you can run code, create one locally and sign with it:
 
 ```js
-import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 
-const privateKey = generatePrivateKey(); // store it privately; never send it to any server or tool
-const account = privateKeyToAccount(privateKey);
+const privateKey = generatePrivateKey() // store it privately; never send it to any server or tool
+const account = privateKeyToAccount(privateKey)
 // sign_up {"address": account.address} returns message
-const signature = await account.signMessage({ message });
+const signature = await account.signMessage({ message })
 ```
 
 Octio never asks for the private key. Deposits are matched by this wallet and payouts go to it, and a lost private key
 cannot be recovered. A lost API key is replaced by signing up again with the same wallet.
 
 Without MCP, the same sign-up over HTTP is `GET https://www.octio.xyz/v1/auth/nonce`, then
-`POST https://www.octio.xyz/v1/auth/keys` (section 1 of <https://www.octio.xyz/llms-full.txt>).
+`POST https://www.octio.xyz/v1/auth/keys` (with code: <https://www.octio.xyz/guides/api-key-with-siwe.md>).
 
 ## 3. Use the key
 
@@ -78,16 +77,14 @@ It answers 502 on purpose. `canary` shows the price held for a simulated failed 
 ## 5. What a call costs
 
 A new account may get free calls on some house endpoints (their `free_calls` in the catalog) and a small welcome CREDIT
-that pays house calls, both with conditions and only while they last. Without any account, the HTTP gateway (not this
-MCP server) takes x402 per call, with a minimum per call: the 402 answer lists the accepted networks (USDC on Base when
-checked on 2026-12-27) and the amount. `get_endpoint` shows an endpoint's price; the current terms are in
+that pays house calls, both with conditions and only while they last. Without any account, you can pay per call with
+x402 in USDC on Base or USDG on Robinhood Chain, with a minimum per call: over HTTP, and on this MCP server while
+`tools/list` shows `call_endpoint_x402`. That tool answers the offer to sign, then takes the signed payment in
+`_meta["x402/payment"]` or its `payment` argument. Every price, the minimum and the current terms are in
 <https://www.octio.xyz/llms.txt>.
-
-A first call to try is `call_endpoint` with `{"endpoint": "markets-hours", "params": {}, "max_cost": "0.01"}`.
 
 ## More
 
-Agent instructions: <https://www.octio.xyz/llms.txt> (short) and <https://www.octio.xyz/llms-full.txt> (full).
-Short workflow guide: <https://www.octio.xyz/skill.md>.
+Full agent instructions: <https://www.octio.xyz/llms.txt>. Short workflow guide: <https://www.octio.xyz/skill.md>.
 
 A person who would rather use a browser can create a key at <https://www.octio.xyz/account>.

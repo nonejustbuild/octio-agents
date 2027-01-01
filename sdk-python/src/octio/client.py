@@ -6,6 +6,7 @@ import base64
 import json
 import os
 import re
+import secrets
 import socket
 import time
 import urllib.error
@@ -14,20 +15,93 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple, Union
 
-from ._house import HOUSE_GROUPS, AgentsApi, ChainApi, CreditApi, DocsApi, MarketsApi, RobinhoodApi, SafetyApi
-from ._house import StocksApi, WebApi
+from ._house import HOUSE_GROUPS, AgentsApi, ChainApi, CreditApi, DefiApi, DocsApi, MacroApi, MarketsApi
+from ._house import LlmApi, OptionsApi, OrbioApi, PredictionsApi, RobinhoodApi, SafetyApi, StocksApi, WebApi
 from .errors import OctioError
 from .house import HOUSE_METHODS
 
-__all__ = ["Octio", "CallResult", "siwe_message", "encode_x402_header", "decode_x402_header", "DEFAULT_BASE_URL"]
+__all__ = [
+    "Octio",
+    "CallResult",
+    "siwe_message",
+    "encode_x402_header",
+    "decode_x402_header",
+    "call_timeout",
+    "DEFAULT_BASE_URL",
+    "DEFAULT_TIMEOUT",
+    "DEFAULT_CALL_TIMEOUT",
+    "MAX_ENDPOINT_TIMEOUT",
+    "CALL_TIMEOUT_MARGIN",
+]
 
 DEFAULT_BASE_URL = "https://www.octio.xyz/v1"
-SDK_VERSION = "0.1.0"
+SDK_VERSION = "0.1.1"
+
+# Timeout of a request that is not an endpoint call (catalog, balance, top-up, ...), in seconds.
+DEFAULT_TIMEOUT = 30.0
+# The longest an endpoint call may run on Octio's side: an x402 listing may take up to 120 s
+# (X402_UPSTREAM_TIMEOUT_MS_MAX on the server), every other endpoint up to 30 s.
+MAX_ENDPOINT_TIMEOUT = 120.0
+# What a call waits on top of the endpoint's own timeout, for the network and Octio's own work.
+CALL_TIMEOUT_MARGIN = 15.0
+# Timeout of a call whose endpoint timeout is not known: long enough for the slowest allowed call.
+DEFAULT_CALL_TIMEOUT = MAX_ENDPOINT_TIMEOUT + CALL_TIMEOUT_MARGIN
+
+
+def call_timeout(endpoint_timeout_ms: Optional[Union[int, float]] = None) -> float:
+    """Client-side timeout in seconds of a call to an endpoint with the given own ``timeout_ms`` (from
+    ``catalog.get``): that timeout + CALL_TIMEOUT_MARGIN, or DEFAULT_CALL_TIMEOUT when it is not known."""
+    if isinstance(endpoint_timeout_ms, (int, float)) and not isinstance(endpoint_timeout_ms, bool):
+        if 0 < endpoint_timeout_ms < float("inf"):
+            return endpoint_timeout_ms / 1000 + CALL_TIMEOUT_MARGIN
+    return DEFAULT_CALL_TIMEOUT
 
 # (method, url, headers, body, timeout) -> (status, headers, body)
 Transport = Callable[[str, str, Dict[str, str], Optional[bytes], float], Tuple[int, Mapping[str, str], bytes]]
 # challenge -> extra headers for the retry, or None to give up
 PaymentRequiredHandler = Callable[[Dict[str, Any]], Optional[Dict[str, str]]]
+# EIP-712 typed data (eth_signTypedData_v4 shape, uint256 as int) -> signature (hex str, bytes, or an
+# object with .signature such as eth_account's SignedMessage)
+TypedDataSigner = Callable[[Dict[str, Any]], Any]
+
+# The signature window of a top-up: the server takes 60 s to 600 s (USDC) or 3600 s (USDG) ahead. The SDK
+# stays at 540 s at most, so a local clock a minute ahead of the server is still inside.
+_TOPUP_DEFAULT_VALIDITY_S = 300
+_TOPUP_MIN_VALIDITY_S = 90
+_TOPUP_MAX_VALIDITY_S = 540
+# validAfter is set in the past so a wallet clock a little ahead still signs a valid authorization.
+_TOPUP_VALID_AFTER_SKEW_S = 600
+_EIP712_DOMAIN = [
+    {"name": "name", "type": "string"},
+    {"name": "version", "type": "string"},
+    {"name": "chainId", "type": "uint256"},
+    {"name": "verifyingContract", "type": "address"},
+]
+# What a top-up offer must ask for before anything is signed: the network and the token contract of
+# each asset. An offer for another chain or token is refused, whoever sent it.
+_TOPUP_TOKENS = {
+    "usdc": {"network": "eip155:8453", "chain_id": 8453, "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"},
+    "usdg": {"network": "eip155:4663", "chain_id": 4663, "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"},
+}
+_AMOUNT_RE = re.compile(r"^(\d{1,12})(?:\.(\d{1,6}))?$")
+
+
+def _to_atoms(amount: str) -> Optional[int]:
+    """A decimal amount with at most 6 decimals as token atoms (USDC and USDG have 6), or None."""
+    match = _AMOUNT_RE.match(amount.strip())
+    if match is None:
+        return None
+    return int(match.group(1)) * 1_000_000 + int((match.group(2) or "").ljust(6, "0"))
+
+
+_TRANSFER_WITH_AUTHORIZATION = [
+    {"name": "from", "type": "address"},
+    {"name": "to", "type": "address"},
+    {"name": "value", "type": "uint256"},
+    {"name": "validAfter", "type": "uint256"},
+    {"name": "validBefore", "type": "uint256"},
+    {"name": "nonce", "type": "bytes32"},
+]
 
 
 @dataclass
@@ -170,12 +244,19 @@ class _Catalog:
             "featured": "1" if featured else None,
             "cursor": cursor,
             "limit": limit,
+            # The default items are short.
+            "detail": "full",
         }
         return self._c._request("GET", "/catalog", query=query)[0]
 
     def get(self, slug: str) -> Dict[str, Any]:
         """GET /v1/catalog/<slug>: params, params_schema, response_schema, price, example."""
-        return self._c._request("GET", "/catalog/" + urllib.parse.quote(slug, safe=""))[0]
+        detail = self._c._request("GET", "/catalog/" + urllib.parse.quote(slug, safe=""))[0]
+        if isinstance(detail, dict) and isinstance(detail.get("path"), str):
+            timeout_ms = detail.get("timeout_ms")
+            if isinstance(timeout_ms, (int, float)) and not isinstance(timeout_ms, bool):
+                self._c._endpoint_timeouts[detail["path"]] = timeout_ms
+        return detail
 
     def all(self, refresh: bool = False) -> List[Dict[str, Any]]:
         """Every listed endpoint (follows next_cursor; cached for 10 minutes)."""
@@ -232,6 +313,12 @@ class Octio:
     safety: SafetyApi
     docs: DocsApi
     agents: AgentsApi
+    defi: DefiApi
+    macro: MacroApi
+    options: OptionsApi
+    llm: LlmApi
+    orbio: OrbioApi
+    predictions: PredictionsApi
     credit: _Credit
 
     def __init__(
@@ -240,7 +327,7 @@ class Octio:
         *,
         base_url: str = DEFAULT_BASE_URL,
         max_cost: Optional[Union[str, float]] = None,
-        timeout: float = 30.0,
+        timeout: Optional[float] = None,
         max_retries: int = 2,
         max_retry_delay: float = 10.0,
         headers: Optional[Dict[str, str]] = None,
@@ -251,8 +338,11 @@ class Octio:
         """
         api_key: oct_live_... key. Defaults to the OCTIO_API_KEY environment variable unless use_env_key=False.
         max_cost: default Max-Cost per call in CREDIT (can only lower the account's per-call limit).
+        timeout: seconds for every request, endpoint calls included. When not set, an endpoint call waits the
+            endpoint's own timeout_ms + 15 s when the client has read it (catalog.get, call_endpoint by slug),
+            else 135 s (the slowest allowed call, 120 s, + 15 s); other requests wait 30 s.
         max_retries: retries of 429 RATE_LIMITED after Retry-After (never charged).
-        on_payment_required: x402 hook to pay per call with no account; used only without a key.
+        on_payment_required: x402 hook (per-call payment, no account); used only without a key.
         transport: replace the HTTP layer (tests, or to use httpx/requests).
         """
         key = api_key if api_key is not None else (os.environ.get("OCTIO_API_KEY") if use_env_key else None)
@@ -260,6 +350,8 @@ class Octio:
         self.base_url = base_url.rstrip("/")
         self._max_cost = None if max_cost is None else str(max_cost)
         self._timeout = timeout
+        # timeout_ms of the endpoints read with catalog.get, by catalog path.
+        self._endpoint_timeouts: Dict[str, Union[int, float]] = {}
         self._max_retries = max_retries
         self._max_retry_delay = max_retry_delay
         self._headers = dict(headers or {})
@@ -317,7 +409,7 @@ class Octio:
             query=rest if verb == "GET" else None,
             body=rest if verb == "POST" else None,
             headers=headers,
-            timeout=timeout,
+            timeout=self._call_timeout(path, timeout),
         )
         if not isinstance(body, dict) or "data" not in body or "meta" not in body:
             raise OctioError(200, "BAD_RESPONSE", "Response is not a call envelope")
@@ -331,18 +423,172 @@ class Octio:
         return CallResult(data=body["data"], meta=body["meta"], payment=payment, raw=body)
 
     def call_endpoint(
-        self, endpoint: str, params: Optional[Mapping[str, Any]] = None, *, max_cost: Optional[Union[str, float]] = None
+        self,
+        endpoint: str,
+        params: Optional[Mapping[str, Any]] = None,
+        *,
+        max_cost: Optional[Union[str, float]] = None,
+        timeout: Optional[float] = None,
     ) -> CallResult:
         """Call an endpoint by catalog slug ("markets-snapshot") or path ("/markets/snapshot")."""
         ref = endpoint.strip()
         if ref.startswith("/"):
-            return self.call(ref, params, max_cost=max_cost)
+            return self.call(ref, params, max_cost=max_cost, timeout=timeout)
         detail = self.catalog.get(ref)
-        return self.call(detail["path"], params, method=detail["method"], max_cost=max_cost)
+        return self.call(detail["path"], params, method=detail["method"], max_cost=max_cost, timeout=timeout)
 
     def ask(self, question: str, *, max_cost: Optional[Union[str, float]] = None) -> CallResult:
-        """POST /v1/ask: a short answer from Octio house data. Free while the free-call counter is under 20."""
+        """POST /v1/ask: a short answer from Octio house data. The first 20 questions per account are free."""
         return self.call("/ask", {"question": question}, method="POST", max_cost=max_cost)
+
+    def funding_options(
+        self,
+        *,
+        have: Optional[str] = None,
+        chain: Optional[str] = None,
+        amount: Optional[Union[str, int, float]] = None,
+        credit: Optional[Union[str, int, float]] = None,
+    ) -> Dict[str, Any]:
+        """GET /v1/credit/options: the open ways to fund an account, ranked for what you hold.
+
+        ``have`` is usdc, usdg, credit, eth or none; ``chain`` is base or robinhood; ``amount`` is what you
+        would spend and ``credit`` the CREDIT you want. The answer has the exact requests, the limits, the
+        CREDIT a top-up buys at the current rate and a ``best`` pick. Free; works without a key (with one,
+        the URLs name your owner wallet).
+        """
+        query = {"have": have, "chain": chain, "amount": amount, "credit": credit}
+        return self._request("GET", "/credit/options", query=query)[0]
+
+    def topup(
+        self,
+        *,
+        sign_typed_data: TypedDataSigner,
+        usdc: Optional[Union[str, int, float]] = None,
+        usdg: Optional[Union[str, int, float]] = None,
+        address: Optional[str] = None,
+        valid_for_seconds: int = _TOPUP_DEFAULT_VALIDITY_S,
+    ) -> Dict[str, Any]:
+        """Top up the CREDIT balance with USDC on Base (``usdc``) or USDG on Robinhood Chain (``usdg``), gasless.
+
+        Asks POST /v1/credit/topup for its x402 offer, has ``sign_typed_data`` sign the EIP-3009 transfer
+        authorization from the account's owner wallet, and sends it. With eth_account::
+
+            acct = Account.from_key(OWNER_KEY)
+            octio.topup(usdc="5", address=acct.address, sign_typed_data=lambda t: acct.sign_typed_data(full_message=t))
+
+        ``address`` is the owner wallet; when left out it is read from GET /v1/credit/options. Needs an API
+        key. Returns ``{credited, balance, tx_hash, rate}``, or ``{status: "pending", payment_id, tx_hash}``
+        when the transfer was not mined in time (it is credited when it lands).
+        """
+        if self._api_key is None:
+            raise OctioError(0, "UNAUTHORIZED", "topup() needs an API key")
+        given = [(k, v) for k, v in (("usdc", usdc), ("usdg", usdg)) if v is not None]
+        if len(given) != 1:
+            raise OctioError(0, "VALIDATION_FAILED", "Give exactly one of usdc or usdg", fields={"amount": "required"})
+        if not callable(sign_typed_data):
+            raise OctioError(
+                0, "VALIDATION_FAILED", "sign_typed_data must be callable", fields={"sign_typed_data": "required"}
+            )
+        if isinstance(valid_for_seconds, bool) or not isinstance(valid_for_seconds, int) or not (
+            _TOPUP_MIN_VALIDITY_S <= valid_for_seconds <= _TOPUP_MAX_VALIDITY_S
+        ):
+            raise OctioError(
+                0,
+                "VALIDATION_FAILED",
+                f"valid_for_seconds must be {_TOPUP_MIN_VALIDITY_S} to {_TOPUP_MAX_VALIDITY_S}",
+                fields={"valid_for_seconds": "out of range"},
+            )
+        asset, amount = given[0]
+        amount_text = str(amount).strip()
+        atoms = _to_atoms(amount_text)
+        if atoms is None or atoms == 0:
+            raise OctioError(
+                0,
+                "VALIDATION_FAILED",
+                "The amount must be a positive decimal with at most 6 decimals",
+                fields={"amount": "invalid"},
+            )
+        query = {asset: amount_text}
+
+        _, offer_headers = self._request("POST", "/credit/topup", query=query, allow_402=True)
+        raw_offer = offer_headers.get("payment-required")
+        if not raw_offer:
+            raise OctioError(0, "BAD_RESPONSE", "Expected a 402 top-up offer")
+        required = decode_x402_header(raw_offer)
+        accepts = required.get("accepts") if isinstance(required, dict) else None
+        offer = accepts[0] if isinstance(accepts, list) and accepts and isinstance(accepts[0], dict) else None
+        extra = offer.get("extra") if offer is not None else None
+        chain_id: Optional[int] = None
+        if offer is not None:
+            try:
+                chain_id = int(str(offer.get("network", "")).split(":")[1])
+            except (IndexError, ValueError):
+                chain_id = None
+        if offer is None or not isinstance(extra, dict) or not extra.get("name") or not extra.get("version") or chain_id is None:
+            raise OctioError(402, "BAD_RESPONSE", "The top-up offer is not an x402 v2 EIP-3009 offer")
+        # Checked before anything is signed: exactly the amount asked for, on the asset's own chain and token.
+        known = _TOPUP_TOKENS[asset]
+        offer_amount = str(offer.get("amount", ""))
+        mismatch: Optional[str] = None
+        if not offer_amount.isdigit() or int(offer_amount) != atoms:
+            mismatch = f"amount {offer_amount} atoms, not {atoms}"
+        elif offer.get("network") != known["network"] or chain_id != known["chain_id"]:
+            mismatch = f"network {offer.get('network')}, not {known['network']}"
+        elif str(offer.get("asset", "")).lower() != str(known["asset"]).lower():
+            mismatch = f"token {offer.get('asset')}, not {known['asset']}"
+        if mismatch is not None:
+            raise OctioError(
+                402, "BAD_RESPONSE", f"The top-up offer does not match the request ({mismatch}); nothing was signed"
+            )
+
+        owner = address
+        if owner is None:
+            account = self.funding_options().get("account") or {}
+            owner = account.get("owner_address")
+        if not owner:
+            raise OctioError(
+                0, "VALIDATION_FAILED", "address (the owner wallet) is required", fields={"address": "required"}
+            )
+        now = int(time.time())
+        valid_after = max(0, now - _TOPUP_VALID_AFTER_SKEW_S)
+        valid_before = now + valid_for_seconds
+        nonce = "0x" + secrets.token_hex(32)
+        typed_data = {
+            "types": {"EIP712Domain": _EIP712_DOMAIN, "TransferWithAuthorization": _TRANSFER_WITH_AUTHORIZATION},
+            "primaryType": "TransferWithAuthorization",
+            "domain": {
+                "name": extra["name"],
+                "version": extra["version"],
+                "chainId": chain_id,
+                "verifyingContract": offer["asset"],
+            },
+            "message": {
+                "from": owner,
+                "to": offer["payTo"],
+                "value": int(offer["amount"]),
+                "validAfter": valid_after,
+                "validBefore": valid_before,
+                "nonce": nonce,
+            },
+        }
+        signature = _signature_hex(sign_typed_data(typed_data))
+        payment: Dict[str, Any] = {"x402Version": 2}
+        if "resource" in required:
+            payment["resource"] = required["resource"]
+        payment["accepted"] = offer
+        payment["payload"] = {
+            "signature": signature,
+            "authorization": {
+                "from": owner,
+                "to": offer["payTo"],
+                "value": str(offer["amount"]),
+                "validAfter": str(valid_after),
+                "validBefore": str(valid_before),
+                "nonce": nonce,
+            },
+        }
+        headers = {"PAYMENT-SIGNATURE": encode_x402_header(payment)}
+        return self._request("POST", "/credit/topup", query=query, headers=headers)[0]
 
     def me(self) -> Dict[str, Any]:
         """GET /v1/me: balance, spent_today, daily_cap, per_call_max_default, free_ask_calls_left, deposit_address."""
@@ -361,6 +607,19 @@ class Octio:
         return self._request("POST", "/report", body={"call_id": call_id, "reason": reason})[0]
 
     # --------------------------------------------------------------- internals
+
+    def _call_timeout(self, path: str, timeout: Optional[float]) -> float:
+        """The call's own timeout, else the client's, else the endpoint's timeout_ms + 15 s (135 s when unknown)."""
+        if timeout is not None:
+            return timeout
+        if self._timeout is not None:
+            return self._timeout
+        return call_timeout(self._endpoint_timeouts.get(path))
+
+    def _plain_timeout(self, timeout: Optional[float]) -> float:
+        if timeout is not None:
+            return timeout
+        return self._timeout if self._timeout is not None else DEFAULT_TIMEOUT
 
     def _resolve_method(self, path: str) -> str:
         if path in HOUSE_METHODS:
@@ -384,6 +643,7 @@ class Octio:
         headers: Optional[Dict[str, str]] = None,
         auth: bool = True,
         timeout: Optional[float] = None,
+        allow_402: bool = False,
     ) -> Tuple[Any, Mapping[str, str]]:
         url = self.base_url + path
         if query:
@@ -408,7 +668,7 @@ class Octio:
         attempt = 0
         while True:
             hdrs = {**base_headers, **(payment_headers or {})}
-            status, resp_headers, raw = self._transport(method, url, hdrs, data, timeout or self._timeout)
+            status, resp_headers, raw = self._transport(method, url, hdrs, data, self._plain_timeout(timeout))
             resp_headers = {k.lower(): v for k, v in resp_headers.items()}
             parsed: Any = None
             if raw:
@@ -418,6 +678,8 @@ class Octio:
                     if 200 <= status < 300:
                         raise OctioError(status, "BAD_RESPONSE", "Response is not JSON", request_id=resp_headers.get("x-request-id"))
             if 200 <= status < 300:
+                return parsed, resp_headers
+            if status == 402 and allow_402 and resp_headers.get("payment-required"):
                 return parsed, resp_headers
 
             if status == 402 and not use_key and self._on_payment_required and payment_headers is None:
@@ -464,6 +726,17 @@ class Octio:
                 )
         code = "RATE_LIMITED" if status == 429 else "BAD_RESPONSE"
         return OctioError(status, code, f"{method} {url}: HTTP {status}", request_id=request_id, retry_after=retry_after)
+
+
+def _signature_hex(value: Any) -> str:
+    """A signature as 0x hex, from a str, bytes, or an object with .signature (eth_account SignedMessage)."""
+    sig = getattr(value, "signature", value)
+    if isinstance(sig, (bytes, bytearray, memoryview)):
+        return "0x" + bytes(sig).hex()
+    if isinstance(sig, str):
+        text = sig.strip()
+        return text if text.startswith(("0x", "0X")) else "0x" + text
+    raise OctioError(0, "VALIDATION_FAILED", "sign_typed_data must return a signature", fields={"signature": "invalid"})
 
 
 def _read_challenge(headers: Mapping[str, str], body: Any, method: str, url: str) -> Optional[Dict[str, Any]]:

@@ -1,7 +1,7 @@
 {
   "name": "@octio/plugin-eliza",
   "version": "0.1.0",
-  "description": "ElizaOS plugin for Octio, pay-per-call data for trading agents: market snapshots, RSI/MACD/EMA indicators, market scans, SEC insider trades, Robinhood stock-token premium, tx simulate/explain, address checks, web read.",
+  "description": "ElizaOS plugin for Octio, the API market for trading agents: market snapshots, RSI/MACD/EMA indicators, market scans, SEC insider trades, Robinhood stock-token premium, tx simulate/explain, address checks and web read, pay-per-call for any AI agent and charged only when the call succeeds.",
   "license": "MIT",
   "type": "module",
   "homepage": "https://www.octio.xyz",
@@ -9,6 +9,9 @@
     "type": "git",
     "url": "git+https://github.com/nonejustbuild/octio-agents.git",
     "directory": "plugin-eliza"
+  },
+  "bugs": {
+    "url": "https://github.com/nonejustbuild/octio-agents/issues"
   },
   "keywords": [
     "elizaos",
@@ -31,17 +34,22 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "engines": {
     "node": ">=20"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
+    "clean-dist": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsc -p tsconfig.json && node --test \"test/*.test.mjs\"",
-    "prepublishOnly": "pnpm test"
+    "prepublishOnly": "pnpm run clean-dist && pnpm test"
   },
   "dependencies": {
     "@octio/sdk": "workspace:^"

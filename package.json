@@ -9,8 +9,10 @@
     "node": ">=20"
   },
   "scripts": {
+    "clean-dist": "pnpm -r run clean-dist",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm --filter @octio/sdk build && pnpm -r typecheck",
+    "lint": "prettier --check .",
     "test": "pnpm -r test",
     "snapshot": "node catalog/snapshot.mjs && prettier --write catalog && pnpm --filter @octio/sdk generate && node sdk-python/scripts/generate.mjs && prettier --write sdk-python/src/octio/house_endpoints.json && node claude-skill/scripts/endpoints-md.mjs",
     "format": "prettier --write ."

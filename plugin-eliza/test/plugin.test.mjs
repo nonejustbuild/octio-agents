@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
 import { DEFAULT_TOOL_NAMES, Octio } from '@octio/sdk'
@@ -31,6 +32,12 @@ function fakeFetch(calls, status = 200, body) {
 const runtime = (settings = {}) => ({ getSetting: (k) => settings[k] })
 
 describe('@octio/plugin-eliza', () => {
+  it('names the version in package.json in its User-Agent', () => {
+    const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8')
+    const { version } = JSON.parse(read('../package.json'))
+    assert.ok(read('../src/index.ts').includes(`'octio-plugin-eliza/${version}'`))
+  })
+
   it('exports a plugin with one action per default tool', () => {
     assert.equal(octioPlugin.name, 'octio')
     assert.ok(octioPlugin.description.length > 20)
@@ -51,8 +58,11 @@ describe('@octio/plugin-eliza', () => {
     const premium = octioPlugin.actions.find((a) => a.name === 'OCTIO_ROBINHOOD_PREMIUM')
     const symbol = premium.parameters.find((p) => p.name === 'symbol')
     assert.equal(symbol.required, true)
-    assert.ok(symbol.schema.enum.includes('TSLA'))
+    assert.equal(symbol.schema.type, 'string')
     assert.deepEqual(symbol.examples, ['NVDA'])
+    const simulate = octioPlugin.actions.find((a) => a.name === 'OCTIO_CHAIN_TX_SIMULATE')
+    const chain = simulate.parameters.find((p) => p.name === 'chain')
+    assert.deepEqual(chain.schema.enum, ['robinhood', 'base'])
   })
 
   it('hides paid actions until OCTIO_API_KEY is set; catalog actions always validate', async () => {

@@ -37,7 +37,7 @@ npx skills add nonejustbuild/octio-agents --skill octio
   calls are free on the 62 endpoints that list 3 free calls, counted on one free-call counter per account. See
   [`skill.md`](https://www.octio.xyz/skill.md).
 - **x402, no account:** call `https://www.octio.xyz/v1/...` directly; the 402 answer lists the accepted networks, the
-  amount and the address to pay (USDC on Base when checked on 2026-12-27). Payment is taken only after the response
+  amount and the address to pay (USDC on Base or USDG on Robinhood Chain). Payment is taken only after the response
   passes Octio's checks. `/v1/ask` and endpoints above 5 USDC are not sold this way: they need an API key.
 
 Everything an agent needs to read first is in [`llms.txt`](https://www.octio.xyz/llms.txt); the full guide is
@@ -89,14 +89,14 @@ example <https://www.octio.xyz/endpoints/stocks-filings.md>.
 
 | Folder | Package | Status |
 | --- | --- | --- |
-| [`sdk-ts`](sdk-ts) | `@octio/sdk`, a zero-dependency TypeScript client and shared tool specs | npm 0.1.0, 19 tests |
-| [`sdk-python`](sdk-python) | `octio`, standard library only | PyPI 0.1.0 |
+| [`sdk-ts`](sdk-ts) | `@octio/sdk`, a zero-dependency TypeScript client and shared tool specs | npm 0.1.1, 40 tests |
+| [`sdk-python`](sdk-python) | `octio`, standard library only | PyPI 0.1.1, 24 tests |
 | [`ai-sdk`](ai-sdk) | `@octio/ai-sdk`, Vercel AI SDK tools (`ai` 5–7) | npm 0.1.0, tested with `generateText` on ai 7 |
 | [`langchain`](langchain) | `@octio/langchain`, LangChain JS / LangGraph tools | npm 0.1.0, tested on `@langchain/core` 1.3.5 |
 | [`plugin-eliza`](plugin-eliza) | `@octio/plugin-eliza`, elizaOS 2.x plugin | npm 0.1.0, tested with a fake runtime |
 | [`agentkit`](agentkit) | Coinbase AgentKit action provider (files for an upstream PR) | type-checked |
 | [`claude-skill`](claude-skill) | Agent Skill (`SKILL.md`) + MCP configs for Claude Code/Desktop, Cursor, Windsurf, Cline, VS Code | ready |
-| [`catalog`](catalog) | `house-endpoints.json`, a snapshot of Octio's own endpoints that the tool schemas are generated from | taken 2026-12-09 |
+| [`catalog`](catalog) | `house-endpoints.json`, a snapshot of Octio's own endpoints that the tool schemas are generated from | taken 2027-01-01 |
 
 Install from the registries: `pip install octio` ([PyPI](https://pypi.org/project/octio/)) and `npm install @octio/sdk` ([npm](https://www.npmjs.com/package/@octio/sdk)); the framework plugins are `@octio/ai-sdk`, `@octio/langchain` and `@octio/plugin-eliza`.
 

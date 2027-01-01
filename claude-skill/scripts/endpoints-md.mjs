@@ -23,17 +23,29 @@ const clean = (s) =>
 let md = `# Octio house endpoints
 
 Generated from the live catalog (${snap.source}) on ${snap.fetched_at.slice(0, 10)}. The catalog is the source of
-truth: \`GET https://www.octio.xyz/v1/catalog/<slug>\` (or the MCP tool \`get_endpoint\`) gives the current params,
-response schema and an example. Prices are CREDIT per successful call; failed calls are not charged.
+truth: \`GET https://www.octio.xyz/v1/catalog/<slug>\` (or MCP \`get_endpoint\` with \`detail: "full"\`) gives the current
+params, response schema, price and an example. This file does not copy prices. Failed calls are not charged.
+A health check can pause an endpoint for a while: the catalog then shows \`health: "paused"\` and a call fails with
+\`ENDPOINT_PAUSED\` (not charged). This list holds every endpoint that was listed, paused or not.
 
 Call over HTTP: \`<METHOD> https://www.octio.xyz/v1<path>\` with \`Authorization: Bearer <key>\`. GET params go in the
 query string, POST params in a JSON body. Over MCP: \`call_endpoint\` with \`endpoint\` = the path or slug and
 \`params\` = the object below.
 
 `
+function freeCallCatalogLine(endpoint) {
+  if (!endpoint.free_calls) return ''
+  const pause =
+    endpoint.slug === 'ask'
+      ? "unless free calls are paused or free /ask is stopped because the gateway balance is low or the day's ask budget is spent"
+      : 'unless free calls are paused'
+  return ` Free while this account's one free-call counter is under this endpoint's free_calls in the catalog, ${pause}. The counter is per account, not per key, and is shared by every endpoint that lists free calls, including /ask.`
+}
+
 for (const e of snap.endpoints) {
   md += `## ${e.method} ${e.path}\n\n`
-  md += `Slug \`${e.slug}\`, ${e.price} CREDIT${e.free_calls ? ` (first ${e.free_calls} calls free per account)` : ''}. ${clean(e.description)}\n\n`
+  const free = freeCallCatalogLine(e)
+  md += `Slug \`${e.slug}\`.${free} Price: see the live catalog, \`GET https://www.octio.xyz/v1/catalog/${e.slug}\`. ${clean(e.description)}\n\n`
   const props = e.params_schema?.properties ?? {}
   const required = new Set(e.params_schema?.required ?? [])
   const keys = Object.keys(props)

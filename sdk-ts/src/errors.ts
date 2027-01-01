@@ -12,6 +12,7 @@ export type OctioErrorCode =
   | 'RATE_LIMITED'
   | 'INSUFFICIENT_BALANCE'
   | 'DAILY_CAP_REACHED'
+  | 'KEY_DAILY_CAP_REACHED'
   | 'PRICE_EXCEEDS_MAX_COST'
   | 'PAYMENT_REQUIRED'
   | 'DUPLICATE_REQUEST'
@@ -31,7 +32,7 @@ export type OctioErrorCode =
   | 'EXCHANGE_PAUSED'
   | 'INSUFFICIENT_LIQUIDITY'
   | 'INTERNAL'
-  /** Client-side: the request never got an Octio response (network error, timeout, non-JSON body). */
+  /** Client-side: no complete Octio response (network error, timeout, non-JSON body). A paid call may still be charged. */
   | 'NETWORK_ERROR'
   | 'TIMEOUT'
   | 'BAD_RESPONSE'
@@ -43,6 +44,7 @@ const NOT_CHARGED = new Set<string>([
   'INVALID_PARAMS',
   'INSUFFICIENT_BALANCE',
   'DAILY_CAP_REACHED',
+  'KEY_DAILY_CAP_REACHED',
   'PRICE_EXCEEDS_MAX_COST',
   'PAYMENT_REQUIRED',
   'DUPLICATE_REQUEST',
@@ -99,6 +101,7 @@ export class OctioError extends Error {
     return (
       this.code === 'INSUFFICIENT_BALANCE' ||
       this.code === 'DAILY_CAP_REACHED' ||
+      this.code === 'KEY_DAILY_CAP_REACHED' ||
       this.code === 'PRICE_EXCEEDS_MAX_COST' ||
       this.code === 'PAYMENT_REQUIRED'
     )

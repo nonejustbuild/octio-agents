@@ -1,4 +1,15 @@
-export { Octio, DEFAULT_BASE_URL, SDK_VERSION, fillPathTemplate, siweMessage } from './client.js'
+export {
+  Octio,
+  CALL_TIMEOUT_MARGIN_MS,
+  DEFAULT_BASE_URL,
+  DEFAULT_CALL_TIMEOUT_MS,
+  DEFAULT_TIMEOUT_MS,
+  MAX_ENDPOINT_TIMEOUT_MS,
+  SDK_VERSION,
+  callTimeoutMs,
+  fillPathTemplate,
+  siweMessage,
+} from './client.js'
 export type { OctioClientOptions } from './client.js'
 export { OctioError, isOctioError } from './errors.js'
 export type { OctioErrorCode } from './errors.js'

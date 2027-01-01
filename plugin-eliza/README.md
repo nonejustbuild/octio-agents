@@ -1,6 +1,6 @@
 # @octio/plugin-eliza
 
-ElizaOS plugin for [Octio](https://www.octio.xyz), pay-per-call data for trading agents.
+ElizaOS plugin for [Octio](https://www.octio.xyz), the API market for trading agents: pay-per-call data that any AI agent can find, call and pay for, only when the call succeeds.
 
 It adds these actions:
 
@@ -10,7 +10,7 @@ It adds these actions:
 - **Insider trades:** `OCTIO_STOCKS_INSIDERS` (SEC Form 4).
 - **Robinhood:** `OCTIO_ROBINHOOD_PREMIUM` (stock-token premium on Robinhood Chain).
 - **Chain:** `OCTIO_CHAIN_TX_SIMULATE`, `OCTIO_CHAIN_TX_EXPLAIN` and `OCTIO_CHAIN_ADDRESS_CHECK` (Robinhood Chain and
-  Base). These endpoints were paused when checked on 2026-12-27: they answer `ENDPOINT_PAUSED`, not charged.
+  Base).
 - **Web:** `OCTIO_WEB_READ`.
 - **Any endpoint in the catalog:** `OCTIO_SEARCH_ENDPOINTS`, `OCTIO_GET_ENDPOINT` and `OCTIO_CALL_ENDPOINT`.
 - **Account:** `OCTIO_GET_BALANCE`.
@@ -42,7 +42,7 @@ const octio = createOctioPlugin({ include: 'all', clientOptions: { maxCost: '0.0
 
 | Setting | |
 | --- | --- |
-| `OCTIO_API_KEY` | `oct_live_...`. Needed for paid actions; without it only the free catalog actions validate. Get one without a browser: section 1 of <https://www.octio.xyz/llms-full.txt>. |
+| `OCTIO_API_KEY` | `oct_live_...`. Needed for paid actions; without it only the free catalog actions validate. An agent opens an account with one wallet signature and no deposit: MCP `sign_up` then `finish_sign_up`, or `GET /v1/auth/nonce` and `POST /v1/auth/keys`. While the welcome grant is on, a new account gets 0.03 CREDIT, once per account owned by a wallet that signs with its own key, house endpoints with reward_credit_ok only, expires after 30 days, while the welcome pool lasts. It pays calls to Octio house endpoints that are not x402 listings and cannot be withdrawn or transferred. Prices: see the live catalog, `GET https://www.octio.xyz/v1/catalog/<slug>`. <https://www.octio.xyz/llms.txt>. |
 | `OCTIO_MAX_COST` | Optional cap per call in CREDIT, e.g. `0.01`. |
 | `OCTIO_BASE_URL` | Optional, defaults to `https://www.octio.xyz/v1`. |
 

@@ -95,7 +95,7 @@ const meta = []
 for (const e of snapshot.endpoints) {
   const base = pascal(e.slug)
   const params = e.params_schema ?? { type: 'object', properties: {} }
-  out += `/** Params of ${e.method} ${e.path} (${e.price} CREDIT per call). */\n`
+  out += `/** Params of ${e.method} ${e.path}. Price: see the live catalog, GET https://www.octio.xyz/v1/catalog/${e.slug}. */\n`
   out += `export type ${base}Params = ${objectType(params, '')}\n\n`
   out += `/** Response \`data\` of ${e.method} ${e.path}. ${(e.name ?? '').replace(/\*\//g, '')} */\n`
   out += `export type ${base}Response = ${tsType(e.response_schema, '')}\n\n`
@@ -162,15 +162,16 @@ export const HOUSE_SNAPSHOT_AT = ${JSON.stringify(snapshot.fetched_at)}
 `
 
 // House helpers: client.markets.snapshot(params) etc., grouped by first path segment.
-// A path whose name would start with a digit gets a readable name here (same as the Python SDK).
-const METHOD_ALIASES = { '/stocks/13f': 'form13f' }
+// A helper name must be an identifier. Paths whose last part starts with a digit get a name here; one that
+// is missing from this table falls back to a leading underscore, so the build never breaks on a new endpoint.
+const HELPER_NAMES = { '/stocks/13f': 'form13f' }
+const helperName = (path, name) => HELPER_NAMES[path] ?? (/^[0-9]/.test(name) ? `_${name}` : name)
 const groups = new Map()
 for (const e of snapshot.endpoints) {
   const segs = e.path.split('/').filter(Boolean)
   if (segs.length < 2) continue // /ask has its own client method
   const group = camel(segs[0])
-  const method = METHOD_ALIASES[e.path] ?? camel(segs.slice(1).join('-'))
-  if (!isIdent(method)) throw new Error(`${e.path}: helper name ${method} is not an identifier; add it to METHOD_ALIASES`)
+  const method = helperName(e.path, camel(segs.slice(1).join('-')))
   if (!groups.has(group)) groups.set(group, [])
   groups.get(group).push({ method, path: e.path, slug: e.slug, e })
 }
@@ -188,7 +189,10 @@ export function createHouseApi(call: HouseCaller) {
 for (const [group, fns] of groups) {
   out += `    ${group}: {\n`
   for (const f of fns) {
-    out += comment(`${f.e.method} ${f.path}, ${f.e.price} CREDIT. ${f.e.description}`, '      ')
+    out += comment(
+      `${f.e.method} ${f.path}. Price: see the live catalog, GET https://www.octio.xyz/v1/catalog/${f.e.slug}. ${f.e.description}`,
+      '      ',
+    )
     const optional = (f.e.params_schema?.required ?? []).length === 0
     out += `      ${f.method}: (params${optional ? '?' : ''}: ${pascal(f.slug)}Params, options?: CallOptions) =>\n`
     out += `        call('${f.path}', params${optional ? ' ?? {}' : ''}, options),\n`

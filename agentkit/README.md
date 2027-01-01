@@ -19,16 +19,21 @@
 `upstream/octio/` holds an action provider in AgentKit's own layout, ready to copy into a fork at
 `typescript/agentkit/src/action-providers/octio/`:
 
-- `schemas.ts`: zod 4 schemas with the enums copied from the live Octio catalog on 2026-11-16. Refresh them, and the
-  prices in the action descriptions, from `GET https://www.octio.xyz/v1/catalog/<slug>` before opening the PR.
+- `schemas.ts`: zod 4 schemas with the enums copied from the live Octio catalog.
 - `octioActionProvider.ts`: an `ActionProvider` with `@CreateAction` actions:
   - `search_endpoints` and `call_endpoint` (any Octio endpoint)
   - `market_snapshot`, `market_indicator` and `market_scan`
   - `insider_trades` and `robinhood_premium`
   - `simulate_transaction` and `explain_transaction`
 
-  It uses plain `fetch` with no new dependency, never needs a wallet, and supports every network. AgentKit prefixes the
-  final tool names with the class name, giving `OctioActionProvider_market_snapshot`.
+  It uses plain `fetch` with no new dependency, never needs a wallet, and supports every network. Paid actions need
+  `OCTIO_API_KEY`. An agent opens an account with one wallet signature and no deposit: MCP `sign_up` then
+  `finish_sign_up`, or `GET /v1/auth/nonce` and `POST /v1/auth/keys`. While the welcome grant is on, a new account gets
+  0.03 CREDIT, once per account owned by a wallet that signs with its own key, house endpoints with reward_credit_ok
+  only, expires after 30 days, while the welcome pool lasts. It pays calls to Octio house endpoints that are not x402
+  listings and cannot be withdrawn or transferred. Action descriptions point at the live catalog
+  (`GET https://www.octio.xyz/v1/catalog/<slug>`) for the price. AgentKit prefixes the final tool names with the class
+  name, giving `OctioActionProvider_market_snapshot`.
 
 It was type-checked here against stub `ActionProvider` and `CreateAction` modules and zod 4.6.7. It has not been built
 inside the AgentKit repo.
@@ -42,7 +47,9 @@ inside the AgentKit repo.
 4. Export it from `typescript/agentkit/src/action-providers/index.ts`: `export * from "./octio";`. Add an `index.ts` in
    the folder that does `export * from "./octioActionProvider"; export * from "./schemas";`.
 5. Add `octioActionProvider.test.ts` (jest). Mock `global.fetch` and cover each action, the missing-key message and an
-   error body (`{"error":{"code":"INSUFFICIENT_BALANCE"}}`).
+   error body (`{"error":{"code":"INSUFFICIENT_BALANCE"}}`), and the call timeout: the endpoint's `timeout_ms` + 15 s
+   for `call_endpoint` by slug, else 135 s (an x402 listing may run 120 s), and `timeoutMs` in the config overriding
+   both.
 6. Add a README in the folder: what Octio is, `OCTIO_API_KEY`, and that it is read-only (no wallet, no signing).
 7. Add a changeset: `pnpm changeset`, minor, "Added Octio action provider for market data, insider trades and tx
    simulation".

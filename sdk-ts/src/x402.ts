@@ -1,7 +1,7 @@
-// x402 support hook. Octio takes per-call x402 payments: a request sent WITHOUT an API key to a payable
-// endpoint gets HTTP 402 with a challenge that lists the accepted networks; the client hands it to
-// `onPaymentRequired`, which signs a payment with whatever wallet library you use and returns the
-// header(s) to retry with.
+// x402 support hook. Octio takes per-call x402 payments (USDC on Base, USDG on Robinhood Chain). A
+// request sent WITHOUT an API key to a payable endpoint gets HTTP 402 with a challenge; the client
+// hands it to `onPaymentRequired`, which signs a payment with whatever wallet library you use and
+// returns the header(s) to retry with.
 // A request with an API key is never offered x402 (key + payment header is a 400).
 
 import type { HttpMethod } from './types.js'

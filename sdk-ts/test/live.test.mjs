@@ -32,6 +32,7 @@ describe('live catalog', { skip: !live && 'set OCTIO_LIVE=1 to run' }, () => {
   })
 
   it('answers a paid call without a key with an x402 offer (402, nothing paid)', async () => {
+    // No onPaymentRequired hook is set, so the offer is returned as an error and nothing is signed or sent.
     const err = await octio.markets.snapshot({ symbol: 'BTC' }).catch((e) => e)
     assert.equal(err.code, 'PAYMENT_REQUIRED')
     assert.equal(err.status, 402)

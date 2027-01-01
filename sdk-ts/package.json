@@ -1,7 +1,7 @@
 {
   "name": "@octio/sdk",
-  "version": "0.1.0",
-  "description": "Zero-dependency TypeScript client for Octio, the pay-per-call API market for trading agents: catalog search, typed house endpoints (markets, insiders, Robinhood premium, tx simulate), any endpoint by path, balance, typed errors, x402 hook.",
+  "version": "0.1.1",
+  "description": "Zero-dependency TypeScript client for Octio, the API market for trading agents: pay-per-call data that any AI agent can find, call and pay for, only when the call succeeds. Catalog search, typed house endpoints (markets, insiders, Robinhood premium, tx simulate), any endpoint by path, balance, typed errors, x402 hook.",
   "license": "MIT",
   "type": "module",
   "homepage": "https://www.octio.xyz",
@@ -9,6 +9,9 @@
     "type": "git",
     "url": "git+https://github.com/nonejustbuild/octio-agents.git",
     "directory": "sdk-ts"
+  },
+  "bugs": {
+    "url": "https://github.com/nonejustbuild/octio-agents/issues"
   },
   "keywords": [
     "octio",
@@ -33,17 +36,22 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "engines": {
     "node": ">=20"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "generate": "node scripts/generate.mjs && prettier --write src/generated",
+    "clean-dist": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsc -p tsconfig.json && node --test \"test/*.test.mjs\"",
-    "prepublishOnly": "pnpm test"
+    "prepublishOnly": "pnpm run clean-dist && pnpm test"
   }
 }
